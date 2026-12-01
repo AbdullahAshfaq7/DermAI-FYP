@@ -1,15 +1,13 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Icon } from '@/components/ui/Icon';
 import { Avatar, Button, Card, Disclaimer, List, Row, Screen, StatusPill, Txt } from '@/components/ui/kit';
-import { aiSuggestions } from '@/lib/ai';
-import { dayMonth, time, weekdayDayMonth } from '@/lib/format';
+import { time, weekdayDayMonth } from '@/lib/format';
 import { doctorById, nextAppointment } from '@/lib/selectors';
 import { useApp } from '@/store/AppStore';
 import { space } from '@/theme/tokens';
 
-/** E1 Care hub: AI chat, your doctor, and finding a new one. */
+/** E1 Care hub: your doctor, and finding a new one. Ask DermAI is the floating chat button. */
 export default function Care() {
   const s = useApp();
   const appt = nextAppointment(s);
@@ -18,7 +16,6 @@ export default function Care() {
   const doctor = doctorById(s, appt?.doctorId ?? thread?.doctorId);
   const city = s.profile.city || 'Lahore';
   const local = s.doctors.filter((d) => d.city === city || d.services.some((x) => x.type === 'video')).length;
-  const scan = s.scans[0];
   const noteThread = s.threads.find((t) => t.unreadForPatient > 0 && t.messages.some((m) => m.note));
   const lastCase = noteThread ?? s.threads[0];
 
@@ -27,34 +24,6 @@ export default function Care() {
       <Txt variant="display" style={{ marginTop: space.sm }}>
         Care
       </Txt>
-      <Card tone="brandFill" style={{ borderRadius: 26 }}>
-        <Pressable onPress={() => router.push('/ai-chat')} accessibilityRole="button" accessibilityLabel="Ask DermAI" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="auto-awesome" size={20} color="#FFFFFF" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt variant="heading" color="onFill">
-              Ask DermAI
-            </Txt>
-            <Txt variant="caption" color="onFill" style={{ opacity: 0.8 }}>
-              {scan ? `Knows your scan from ${dayMonth(scan.date)}` : 'Answers about skin and ingredients'}
-            </Txt>
-          </View>
-        </Pressable>
-        <View style={{ gap: space.xs + 2, marginTop: space.md }}>
-          {aiSuggestions(scan).slice(0, 2).map((q) => (
-            <Pressable
-              key={q}
-              onPress={() => router.push({ pathname: '/ai-chat', params: { q } })}
-              accessibilityRole="button"
-              style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 99, paddingHorizontal: space.md + 2, paddingVertical: space.sm }}>
-              <Txt variant="small" color="onFill">
-                {q}
-              </Txt>
-            </Pressable>
-          ))}
-        </View>
-      </Card>
 
       {doctor ? (
         <>

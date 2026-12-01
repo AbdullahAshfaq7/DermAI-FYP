@@ -7,8 +7,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AssistantProvider } from '@/components/Assistant';
 import '@/lib/webAlert';
 import { AppStoreProvider, useStore } from '@/store/AppStore';
 import { nightColors } from '@/theme/colors';
@@ -27,15 +29,17 @@ function Navigator() {
   return (
     <NavigationThemeProvider
       value={{ ...base, colors: { ...base.colors, background: colors.bg, card: colors.surface, text: colors.textPrimary, border: colors.border, primary: colors.brand } }}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="index" options={{ animation: 'fade' }} />
-        <Stack.Screen name="(patient)" options={{ animation: 'fade' }} />
-        <Stack.Screen name="(derm)" options={{ animation: 'fade' }} />
-        <Stack.Screen name="admin" options={{ animation: 'fade' }} />
-        <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="booked/[id]" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="assess/[id]" options={{ presentation: 'modal' }} />
-      </Stack>
+      <AssistantProvider>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+          <Stack.Screen name="index" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(patient)" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(derm)" options={{ animation: 'fade' }} />
+          <Stack.Screen name="admin" options={{ animation: 'fade' }} />
+          <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="booked/[id]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="assess/[id]" options={{ presentation: 'modal' }} />
+        </Stack>
+      </AssistantProvider>
     </NavigationThemeProvider>
   );
 }
@@ -67,12 +71,14 @@ export default function RootLayout() {
   if (!fontsReady) return null;
 
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <AppStoreProvider>
-          <Themed />
-        </AppStoreProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <AppStoreProvider>
+            <Themed />
+          </AppStoreProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
