@@ -13,6 +13,9 @@ export type ServiceType = 'video' | 'clinic' | 'message';
 export interface ConcernReading {
   pct: number;
   level: ConcernLevel;
+  /** Acne only, from the lesion detector: spots found and the Hayashi grade (0 none, 1 to 4 = I to IV). */
+  lesions?: number;
+  grade?: 0 | 1 | 2 | 3 | 4;
 }
 
 export interface Scan {
@@ -31,6 +34,15 @@ export interface Scan {
   /** Fitzpatrick index for the placeholder photo when there is no real photo. */
   photoTone: number;
   sharedWith: string[];
+  /** Model readings beyond the six concerns. Missing on older scans and when the model isn't installed. */
+  insights?: { skinType?: SkinTypeReading };
+}
+
+export interface SkinTypeReading {
+  type: 'Dry' | 'Normal' | 'Oily';
+  /** Top class probability, 0-100. */
+  confidence: number;
+  probs: Record<'Dry' | 'Normal' | 'Oily', number>;
 }
 
 export interface RoutineStep {

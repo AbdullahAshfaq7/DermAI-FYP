@@ -82,6 +82,8 @@ class Scan(Base):
     where: Mapped[dict] = mapped_column(JSON)
     quality: Mapped[str] = mapped_column(String(10))
     confidence: Mapped[int] = mapped_column(Integer, default=80)
+    # Model readings beyond the six concerns, e.g. {"skinType": {"type": "Oily", "confidence": 61, "probs": {...}}}.
+    insights: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     photo_key: Mapped[str | None] = mapped_column(String(200), nullable=True)
     photo_tone: Mapped[int] = mapped_column(Integer, default=2)
 

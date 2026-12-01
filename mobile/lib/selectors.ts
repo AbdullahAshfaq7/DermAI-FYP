@@ -137,6 +137,22 @@ export function zoneName(z: ZoneKey): string {
   return ZONE_NAME[z];
 }
 
+/** The zones reading worst on a scan ("T-zone", "Left cheek"); empty when every zone is clear. */
+export function focusZones(scan: Scan): { name: string; level: ConcernLevel }[] {
+  const zones = Object.keys(scan.zones) as ZoneKey[];
+  const top = Math.max(...zones.map((z) => RANK_L[scan.zones[z]]));
+  if (top === 0) return [];
+  return zones.filter((z) => RANK_L[scan.zones[z]] === top).map((z) => ({ name: ZONE_NAME[z], level: scan.zones[z] }));
+}
+
+/** A plain-language read of the overall score for the home card. */
+export function scoreHeadline(score: number): string {
+  if (score >= 85) return 'Your skin is thriving';
+  if (score >= 70) return 'Your skin is looking good';
+  if (score >= 55) return 'A few areas need care';
+  return 'Your skin needs some care';
+}
+
 /** One line before the map: "Chin and T-zone need the most care. Cheeks are calmer." */
 export function summaryLine(scan: Scan): string {
   const zones = (Object.keys(scan.zones) as ZoneKey[]).sort((a, b) => RANK_L[scan.zones[b]] - RANK_L[scan.zones[a]]);

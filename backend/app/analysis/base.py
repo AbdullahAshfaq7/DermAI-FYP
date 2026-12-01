@@ -47,6 +47,8 @@ class Analysis:
     zones: dict  # {zone: level}
     where: dict  # {concern: [zones]}
     confidence: int
+    # Readings outside the six concerns, e.g. {"skinType": {...}}; empty when no model gives them.
+    insights: dict = field(default_factory=dict)
 
 
 class SkinAnalyzer(Protocol):

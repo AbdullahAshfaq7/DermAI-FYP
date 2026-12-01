@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Button, Card, Disclaimer, EmptyState, IconButton, IconTile, levelTone, List, Row, Screen, StatusPill, TopBar, Txt } from '@/components/ui/kit';
+import { AcneGrade } from '@/components/skin';
 import { TrendLine } from '@/components/visual';
 import { CONCERNS, FITZ_ROMAN } from '@/data/seed';
 import type { ConcernKey } from '@/data/types';
@@ -65,6 +66,7 @@ export default function ConcernDetail() {
       <Txt variant="body" color="secondary">
         {whereText(scan, info.key)}
       </Txt>
+      {info.key === 'acne' && reading.grade != null ? <AcneGrade grade={reading.grade} lesions={reading.lesions ?? 0} /> : null}
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Txt variant="bodyStrong">{history.length > 1 ? `Last ${history.length} scans` : 'First reading'}</Txt>

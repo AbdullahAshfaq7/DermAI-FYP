@@ -8,7 +8,8 @@ export function homeFor(s: AppState): Href {
   // Admins skip patient consent and onboarding: they manage the platform, not their own skin.
   if (s.session.role === 'admin') return '/admin';
   if (!s.consent) return '/consent';
-  if (s.session.role === 'patient') return s.profile.done ? '/home' : '/setup/tone';
+  // Patients go straight in; the skin quiz is asked inside the scan flow, before the first scan.
+  if (s.session.role === 'patient') return '/home';
   if (s.derm.step === 'profile') return '/derm-setup/profile';
   if (s.derm.step === 'credentials') return '/derm-setup/credentials';
   if (s.derm.step === 'services') return '/derm-setup/services';

@@ -2,7 +2,10 @@
 
 - `skin_signals.onnx`: EfficientNet-B0 trained on face photos (UTKFace + FFHQ). Gives four 0-1 scores where higher
   is healthier: structure (pores, texture), hydration, sun damage (pigmentation) and elasticity.
-- `acne_detector.onnx`: YOLOv8s that boxes acne lesions. Lesions are counted per face zone.
+- `acne_detector.onnx`: YOLOv8s that boxes acne lesions. Lesions are counted per face zone and give the Hayashi
+  acne grade (I-IV, the scale ACNE04 uses).
+- `skin_type.onnx` (optional): ViT-base from dima806/skin_types_image_detection (Apache-2.0), dry / normal / oily.
+  Published test accuracy is about 65%, so the app shows it as a lean, not a verdict.
 
 Pores, dryness, dark spots and acne come from the models. Redness and sensitivity, which no free model covers yet,
 and the per-zone spread of the model scores still come from the pixel-statistics analyzer. Photo checks (face,
@@ -27,6 +30,21 @@ STD = np.array([0.229, 0.224, 0.225], np.float32)
 DET_SIDE = 640
 DET_CONF = 0.30
 DET_IOU = 0.45
+SKIN_TYPES = ["Dry", "Normal", "Oily"]
+
+
+def acne_grade(lesions: int) -> int:
+    """Hayashi acne grade from a lesion count, the scale ACNE04 is labelled with: I 1-5, II 6-20, III 21-50,
+    IV over 50. 0 means no active lesions were found."""
+    if lesions <= 0:
+        return 0
+    if lesions <= 5:
+        return 1
+    if lesions <= 20:
+        return 2
+    if lesions <= 50:
+        return 3
+    return 4
 
 
 def _session(path: Path) -> ort.InferenceSession:
@@ -55,6 +73,8 @@ class ModelAnalyzer:
     def __init__(self, model_dir: Path):
         self.signals = _session(model_dir / "skin_signals.onnx")
         self.detector = _session(model_dir / "acne_detector.onnx")
+        st = model_dir / "skin_type.onnx"
+        self.skin_type_model = _session(st) if st.exists() else None
         self.heuristic = HeuristicAnalyzer()
 
     def check(self, image: bytes) -> QualityResult:
@@ -68,6 +88,17 @@ class ModelAnalyzer:
         x = ((np.asarray(x, np.float32) / 255 - MEAN) / STD).transpose(2, 0, 1)[None]
         out = self.signals.run(None, {"image": x})[0][0]
         return {k: float(v) * 100 for k, v in zip(SIGNALS, out)}
+
+    def skin_type(self, face: Image.Image) -> dict | None:
+        """{"type": "Oily", "confidence": 61, "probs": {"Dry": 12, "Normal": 27, "Oily": 61}} from a face crop."""
+        if self.skin_type_model is None:
+            return None
+        x = face.resize((224, 224), Image.BILINEAR)
+        x = ((np.asarray(x, np.float32) / 255 - 0.5) / 0.5).transpose(2, 0, 1)[None]
+        p = self.skin_type_model.run(None, {"image": x})[0][0]
+        probs = {k: int(round(float(v) * 100)) for k, v in zip(SKIN_TYPES, p)}
+        top = SKIN_TYPES[int(np.argmax(p))]
+        return {"type": top, "confidence": probs[top], "probs": probs}
 
     def lesions(self, im: Image.Image) -> np.ndarray:
         """Acne boxes as (cx, cy) centres in 0-1 image coordinates."""
@@ -102,7 +133,8 @@ class ModelAnalyzer:
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         sx, sy = im.width / w, im.height / h
         crop = (max(0, (cx - side / 2) * sx), max(0, (cy - side / 2) * sy), min(im.width, (cx + side / 2) * sx), min(im.height, (cy + side / 2) * sy))
-        sig = self.signal_scores(im.crop(tuple(round(v) for v in crop)))
+        face = im.crop(tuple(round(v) for v in crop))
+        sig = self.signal_scores(face)
         for s, k in SIGNAL_CONCERN.items():
             pct = float(np.clip(100 - sig[s], 5, 95))
             # Keep the heuristic's zone ranking but scale it so the worst zone matches the model's reading.
@@ -124,9 +156,14 @@ class ModelAnalyzer:
         concerns["acne"] = int(round(np.interp(len(on_face), [0, 3, 10, 20, 35], [8, 30, 55, 72, 92])))
 
         result = assemble(concerns, zone_pct, dim, p.skin_ratio)
+        n = len(on_face)
+        result.concerns["acne"].update(lesions=n, grade=acne_grade(n))
+        st = self.skin_type(face)
+        if st:
+            result.insights["skinType"] = st
         # Elasticity has no concern of its own in the app; it nudges the overall score.
         result.score = int(max(20, min(98, round(0.85 * result.score + 0.15 * sig["elasticity"]))))
         return result
 
 
-__all__ = ["ModelAnalyzer"]
+__all__ = ["ModelAnalyzer", "acne_grade"]

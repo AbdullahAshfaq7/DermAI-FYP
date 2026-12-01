@@ -128,6 +128,7 @@ def scan_dict(s: Scan, base: str, shared_with: list[str] | None = None, with_pho
         "where": s.where,
         "quality": s.quality,
         "confidence": s.confidence,
+        "insights": s.insights or {},
         "photoUri": storage.url_for(s.photo_key, base) if with_photo else None,
         "photoTone": s.photo_tone,
         "sharedWith": shared_with or [],

@@ -46,7 +46,7 @@ export default function SignUp() {
       // The account exists now; if consent fails to save, the consent screen asks again rather than this form.
       try {
         await giveConsent(true, false);
-        router.replace('/setup/tone');
+        router.replace('/home');
       } catch {
         router.replace('/consent');
       }

@@ -172,3 +172,27 @@ def test_model_analyzer_reads_face():
     assert 20 <= r.score <= 98
     # The fixture face has visible acne on both cheeks.
     assert r.concerns["acne"]["level"] != "Clear" and r.where["acne"]
+    # Acne is graded on the Hayashi scale from the lesion count.
+    acne = r.concerns["acne"]
+    assert acne["lesions"] > 0 and 1 <= acne["grade"] <= 4
+
+
+def test_acne_grade_bands():
+    from app.analysis.model import acne_grade
+
+    assert [acne_grade(n) for n in (0, 1, 5, 6, 20, 21, 50, 51)] == [0, 1, 1, 2, 2, 3, 3, 4]
+
+
+def test_skin_type_model_when_present():
+    import pytest
+
+    from app.config import get_settings
+
+    d = get_settings().model_dir
+    if not all((d / f).exists() for f in ("skin_signals.onnx", "acne_detector.onnx", "skin_type.onnx")):
+        pytest.skip("models not fetched (scripts/fetch_models.sh)")
+    from app.analysis.model import ModelAnalyzer
+
+    st = ModelAnalyzer(d).analyse(face_bytes(), False).insights["skinType"]
+    assert st["type"] in {"Dry", "Normal", "Oily"}
+    assert abs(sum(st["probs"].values()) - 100) <= 2 and st["confidence"] == max(st["probs"].values())

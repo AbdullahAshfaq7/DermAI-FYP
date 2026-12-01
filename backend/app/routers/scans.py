@@ -99,6 +99,7 @@ def analyse(body: AnalyseIn, request: Request, user: User = Depends(patient_user
         where=result.where,
         quality="dim" if up.dim else "good",
         confidence=result.confidence,
+        insights=result.insights or None,
         photo_key=None,
         photo_tone=tone if isinstance(tone, int) else 2,
     )

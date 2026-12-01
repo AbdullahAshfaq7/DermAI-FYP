@@ -17,14 +17,16 @@ const TIPS: { icon: IconName; tone: IconTone; title: string; body: string }[] = 
 
 /** C1 Scan guide: shown before every scan; can be hidden after the third. */
 export default function ScanGuide() {
-  const { guideSeen, scans, settings } = useApp();
+  const { guideSeen, scans, settings, profile } = useApp();
   const { updateSettings } = useActions();
   const [busy, setBusy] = useState(false);
   const [hide, setHide] = useState(false);
 
+  // Every way into a scan lands here, so the one-time skin quiz is asked here, before the first scan.
   useEffect(() => {
-    if (settings.skipGuide) router.replace('/scan/camera');
-  }, [settings.skipGuide]);
+    if (!profile.done) router.replace('/scan/profile');
+    else if (settings.skipGuide) router.replace('/scan/camera');
+  }, [profile.done, settings.skipGuide]);
 
   const go = (to: () => void) => {
     if (hide) attempt(updateSettings({ skipGuide: true }));
@@ -42,6 +44,8 @@ export default function ScanGuide() {
       setBusy(false);
     }
   };
+
+  if (!profile.done) return null;
 
   return (
     <Screen
